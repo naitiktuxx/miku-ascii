@@ -17,7 +17,7 @@
 
 ## Features
 
-- **Monochrome & Colour Modes** — Run high-contrast grayscale ASCII (`eye.py`) or full RGB per-glyph colour ASCII (`colour_eye.py`).
+- **Monochrome & Colour Modes** — Run high-contrast grayscale ASCII (`miku_asci.py`) or full RGB per-glyph colour ASCII (`miku_asci_color.py`).
 - **Interactive Video Picker** — Automatically discovers `.mp4`, `.mov`, `.avi`, `.mkv`, `.webm`, and `.m4v` files in the workspace and renders cropped frame thumbnails with resolution, duration, and file size.
 - **Smart Letterbox Cropping** — Samples frames ahead of playback to automatically trim black bars and maximize usable ASCII canvas area.
 - **Responsive Window Resizing** — Dynamically recalculates font size and grid dimensions on resize while preserving the video's aspect ratio.
@@ -29,8 +29,8 @@
 
 ```text
 miku-asci/
-├── eye.py             # Monochrome ASCII player entry point (140 cols)
-├── colour_eye.py      # Full-colour RGB ASCII player entry point (110 cols)
+├── miku_asci.py       # Monochrome ASCII player entry point (140 cols)
+├── miku_asci_color.py # Full-colour RGB ASCII player entry point (110 cols)
 ├── screen_utils.py    # Video picker UI, cropping, audio sync, and ASCII renderer
 ├── eye.mp4            # Included sample video
 └── requirements.txt   # Python dependencies
@@ -60,17 +60,17 @@ Launch the interactive video selection menu:
 
 ```bash
 # Monochrome ASCII mode
-python eye.py
+python miku_asci.py
 
 # Full-colour RGB ASCII mode
-python colour_eye.py
+python miku_asci_color.py
 ```
 
 Or pass a video file directly from the command line:
 
 ```bash
-python eye.py eye.mp4
-python colour_eye.py path/to/your-video.mp4
+python miku_asci.py eye.mp4
+python miku_asci_color.py path/to/your-video.mp4
 ```
 
 ## Controls
@@ -99,10 +99,10 @@ python colour_eye.py path/to/your-video.mp4
 
 ## Customization
 
-Edit the configuration constants at the top of `eye.py` or `colour_eye.py` to tune density, font, or character ramp:
+Edit the configuration constants at the top of `miku_asci.py` or `miku_asci_color.py` to tune density, font, or character ramp:
 
 ```python
-BASE_TITLE = "miku-asci Color"
+BASE_TITLE = "miku-asci"
 TARGET_COLS = 110
 FONT_NAME = "Courier New"
 FONT_SIZE = 9
