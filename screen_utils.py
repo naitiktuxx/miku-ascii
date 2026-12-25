@@ -23,12 +23,12 @@ def ensure_runtime():
 
     if (
         venv_python.is_file()
-        and os.environ.get("_MIKU_ASCI_REEXEC") != "1"
+        and os.environ.get("_MIKU_ASCII_REEXEC") != "1"
         and os.path.abspath(sys.executable) != os.path.abspath(str(venv_python))
         and sys.argv
         and Path(sys.argv[0]).is_file()
     ):
-        os.environ["_MIKU_ASCI_REEXEC"] = "1"
+        os.environ["_MIKU_ASCII_REEXEC"] = "1"
         os.execv(str(venv_python), [str(venv_python), *sys.argv])
 
     raise SystemExit(
@@ -60,7 +60,7 @@ class VideoAudioPlayer:
         self._load_audio(video_path)
 
     def _extract_wav(self, video_path: str) -> bool:
-        fd, wav_path = tempfile.mkstemp(prefix="miku_asci_", suffix=".wav")
+        fd, wav_path = tempfile.mkstemp(prefix="miku_ascii_", suffix=".wav")
         os.close(fd)
         self._wav_path = wav_path
 

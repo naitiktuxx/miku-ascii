@@ -1,6 +1,6 @@
 from screen_utils import run_ascii_app
 
-BASE_TITLE = "miku-asci"
+BASE_TITLE = "miku-ascii"
 TARGET_COLS = 110
 FONT_NAME = "Courier New"
 FONT_SIZE = 9
