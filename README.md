@@ -73,6 +73,15 @@ python miku_asci.py eye.mp4
 python miku_asci_color.py path/to/your-video.mp4
 ```
 
+### Cross-Platform Dependency Handling
+
+Before loading the player, `ensure_runtime()` in `screen_utils.py` checks your environment automatically:
+
+- **Package Check (`cv2`, `numpy`, `pygame`)**: Uses `importlib.util.find_spec` to verify all required packages in the active Python interpreter.
+- **Auto `.venv` Switch**: If any package is missing in the current interpreter, it checks for a local `.venv` (`.venv\Scripts\python.exe` on **Windows**, `.venv/bin/python` on **macOS / Linux**) and automatically re-launches the script inside it—so you don't have to activate `.venv` every time before running.
+- **Missing Setup Prompt**: If `.venv` hasn't been created or packages are still missing, it exits cleanly with the exact `pip install -r requirements.txt` command to run.
+- **Audio Fallback**: Probes `afconvert` (built into macOS) and `ffmpeg` (macOS / Linux / Windows) for audio extraction. If neither is installed, video playback still runs smoothly without audio.
+
 ## Controls
 
 ### Video Selection Menu
