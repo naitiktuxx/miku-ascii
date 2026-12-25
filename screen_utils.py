@@ -1,3 +1,4 @@
+import importlib
 import importlib.util
 import os
 import shutil
@@ -6,35 +7,105 @@ import sys
 import tempfile
 from pathlib import Path
 
+_REQUIRED_PACKAGES = {
+    "cv2": "opencv-python>=4.8.0",
+    "numpy": "numpy>=2.0.0",
+    "pygame": "pygame>=2.5.0",
+}
+
+
+def _reexec_with_python(python_exe: Path) -> None:
+    """Re-launch the current script using ``python_exe``."""
+    os.environ["_MIKU_ASCII_REEXEC"] = "1"
+    cmd = [str(python_exe), *sys.argv]
+    if sys.platform == "win32":
+        raise SystemExit(subprocess.call(cmd))
+    os.execv(str(python_exe), cmd)
+
+
+def _install_packages(python_exe: Path, specs, requirements_file: Path) -> bool:
+    """Ensure pip is available on ``python_exe`` and install missing dependencies."""
+    has_pip = (
+        subprocess.run(
+            [str(python_exe), "-m", "pip", "--version"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        ).returncode
+        == 0
+    )
+    if not has_pip:
+        subprocess.run(
+            [str(python_exe), "-m", "ensurepip", "--upgrade"],
+            check=False,
+        )
+
+    if len(specs) == len(_REQUIRED_PACKAGES) and requirements_file.is_file():
+        install_args = ["-r", str(requirements_file)]
+    else:
+        install_args = specs
+
+    res = subprocess.run([str(python_exe), "-m", "pip", "install", *install_args], check=False)
+    return res.returncode == 0
+
 
 def ensure_runtime():
-    """Re-exec into the project's .venv when required packages are missing."""
-    required = ("cv2", "numpy", "pygame")
-    missing = [pkg for pkg in required if importlib.util.find_spec(pkg) is None]
+    """Verify required packages and auto-install them into .venv (or active venv) if missing."""
+    missing = [pkg for pkg in _REQUIRED_PACKAGES if importlib.util.find_spec(pkg) is None]
     if not missing:
         return
 
     project_dir = Path(__file__).resolve().parent
+    venv_dir = project_dir / ".venv"
     venv_python = (
-        project_dir / ".venv" / "Scripts" / "python.exe"
+        venv_dir / "Scripts" / "python.exe"
         if sys.platform == "win32"
-        else project_dir / ".venv" / "bin" / "python"
+        else venv_dir / "bin" / "python"
+    )
+    can_reexec = bool(sys.argv and Path(sys.argv[0]).is_file())
+    already_in_venv_python = (
+        venv_python.is_file()
+        and os.path.abspath(sys.executable) == os.path.abspath(str(venv_python))
     )
 
     if (
         venv_python.is_file()
+        and not already_in_venv_python
         and os.environ.get("_MIKU_ASCII_REEXEC") != "1"
-        and os.path.abspath(sys.executable) != os.path.abspath(str(venv_python))
-        and sys.argv
-        and Path(sys.argv[0]).is_file()
+        and can_reexec
     ):
-        os.environ["_MIKU_ASCII_REEXEC"] = "1"
-        os.execv(str(venv_python), [str(venv_python), *sys.argv])
+        _reexec_with_python(venv_python)
+
+    specs = [_REQUIRED_PACKAGES[pkg] for pkg in missing]
+    requirements_file = project_dir / "requirements.txt"
+    in_any_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
+
+    print(f"Missing dependencies ({', '.join(missing)}). Installing automatically...")
+
+    if in_any_venv:
+        target_python = Path(sys.executable)
+    elif not venv_python.is_file():
+        print(f"Creating virtual environment at {venv_dir}...")
+        venv_res = subprocess.run([sys.executable, "-m", "venv", str(venv_dir)], check=False)
+        if venv_res.returncode == 0 and venv_python.is_file():
+            target_python = venv_python
+        else:
+            target_python = Path(sys.executable)
+    else:
+        target_python = venv_python
+
+    if _install_packages(target_python, specs, requirements_file):
+        if os.path.abspath(str(target_python)) != os.path.abspath(sys.executable):
+            if can_reexec:
+                _reexec_with_python(target_python)
+        importlib.invalidate_caches()
+        still_missing = [pkg for pkg in _REQUIRED_PACKAGES if importlib.util.find_spec(pkg) is None]
+        if not still_missing:
+            return
 
     raise SystemExit(
-        f"Missing dependencies: {', '.join(missing)}. "
-        f"Run: {venv_python} {sys.argv[0] if sys.argv else ''} "
-        f"or install them with: pip install -r {project_dir / 'requirements.txt'}"
+        f"Could not automatically install missing dependencies: {', '.join(missing)}. "
+        "Please check your internet connection or Python/pip setup and try again."
     )
 
 
